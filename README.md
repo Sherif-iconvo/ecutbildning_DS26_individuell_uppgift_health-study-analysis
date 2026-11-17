@@ -49,8 +49,10 @@ Datasetet innehåller information om 800 deltagare: ålder, kön, längd, vikt, 
 
 1. Klona repot och gå till projektmappen:
    ```bash
-   git clone <repo-url>
-   cd <repo-namn>
+   git clone https://github.com/Sherif-iconvo/ecutbildning_DS26_individuell_uppgift_health-study-analysis.git
+
+   cd ecutbildning_DS26_individuell_uppgift_health-study-analysis
+
    ```
 
 2. Skapa och aktivera en virtuell miljö:
