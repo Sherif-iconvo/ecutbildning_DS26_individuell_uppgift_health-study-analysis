@@ -1,5 +1,5 @@
 # ecutbildning_DS26_individuell_uppgift_health-study-analysis
-# Hälsostudie – analys
+# Hälsostudie – analys - Del2
 
 Individuell uppgift i kursen DS26 (EC Utbildning). Analys av data från en hälsostudie med Python och Jupyter Notebook.
 
@@ -7,12 +7,14 @@ Individuell uppgift i kursen DS26 (EC Utbildning). Analys av data från en häls
 
 Datasetet innehåller information om 800 deltagare: ålder, kön, längd, vikt, systoliskt blodtryck, kolesterol, rökvanor och om de har en viss sjukdom.
 
-**Del 1 – Grundläggande analys och statistik** (branch `del1`):
-- Beskrivande statistik (medel, median, min, max) och visualiseringar
-- Simulering av sjukdomsförekomst med `numpy.random`
-- Konfidensintervall för medelblodtrycket (normalapproximation och bootstrap)
-- Hypotesprövning: har rökare högre blodtryck än icke-rökare? (Welchs t-test och bootstrap)
-- Power-simulering: hur säkert är hypotestestet?
+**Del 1 – Grundläggande analys och statistik - som är redan gjort och inskickat.** (branch `del1`, notebook `01_del1_grundlaggande_analys.ipynb`).
+
+
+**Del 2 – Fördjupning och pipeline** (branch `del2`, notebook `02_del2_fordjupning_pipeline.ipynb`):
+- Strukturerad kod: återanvändbara funktioner i modulen `src/stats_utils.py`
+- Klassen `HealthAnalyzer` (`src/health_analyzer.py`) för statistik, inferens och visualisering
+- Linjär algebra i praktiken: linjär regression och PCA *(pågår)*
+- Utökad analys och multipel regression *(pågår)*
 
 ## Projektstruktur
 
@@ -20,7 +22,12 @@ Datasetet innehåller information om 800 deltagare: ålder, kön, längd, vikt, 
 ├── data/
 │   └── health_study_dataset.csv
 ├── notebooks/
-│   └── 01_del1_grundlaggande_analys.ipynb
+│   ├── 01_del1_grundlaggande_analys.ipynb
+│   └── 02_del2_fordjupning_pipeline.ipynb
+├── src/
+│   ├── __init__.py
+│   ├── stats_utils.py          # statistiska hjälpfunktioner
+│   └── health_analyzer.py      # klassen HealthAnalyzer
 ├── requirements.txt
 └── README.md
 ```
@@ -43,16 +50,14 @@ Datasetet innehåller information om 800 deltagare: ålder, kön, längd, vikt, 
 ## Krav
 
 - **Python 3.14.7**
-- Paketen i `requirements.txt` (bl.a. pandas, numpy, matplotlib, scipy, statsmodels)
+- Paketen i `requirements.txt` (bl.a. pandas, numpy, matplotlib, scipy, statsmodels, scikit-learn)
 
 ## Installation och körning
 
-1. Klona repot och gå till projektmappen:
+1. Klona repot (branch `del2`) och gå till projektmappen:
    ```bash
-   git clone https://github.com/Sherif-iconvo/ecutbildning_DS26_individuell_uppgift_health-study-analysis.git
-
+   git clone -b del2 https://github.com/Sherif-iconvo/ecutbildning_DS26_individuell_uppgift_health-study-analysis.git
    cd ecutbildning_DS26_individuell_uppgift_health-study-analysis
-
    ```
 
 2. Skapa och aktivera en virtuell miljö:
@@ -60,7 +65,8 @@ Datasetet innehåller information om 800 deltagare: ålder, kön, längd, vikt, 
    python -m venv .venv
    # Windows:
    .venv\Scripts\activate
-   
+   # macOS/Linux:
+   source .venv/bin/activate
    ```
 
 3. Installera paketen:
@@ -68,10 +74,12 @@ Datasetet innehåller information om 800 deltagare: ålder, kön, längd, vikt, 
    pip install -r requirements.txt
    ```
 
-4. Öppna `notebooks/01_del1_grundlaggande_analys.ipynb` i Jupyter eller VS Code och kör **Restart & Run All**.
+4. Öppna notebooken i Jupyter eller VS Code och kör **Restart & Run All**:
+   - Del 2: `notebooks/02_del2_fordjupning_pipeline.ipynb`
 
 ## Reproducerbarhet
 
 - Data läses med relativ sökväg (`../data/health_study_dataset.csv`).
-- Slump-seed sätts i början av notebooken (`np.random.seed(42)`), så alla simuleringar ger samma resultat vid varje körning.
-- Notebooken körs från topp till botten utan fel.
+- Slump-seed sätts i början av notebookarna (`np.random.seed(42)`). Funktionerna i `src/` och klassen `HealthAnalyzer` använder dessutom en egen slumpgenerator (`np.random.default_rng(seed)`), så alla simuleringar ger samma resultat vid varje körning.
+- Del 2-notebooken lägger till projektroten i `sys.path` så att modulerna i `src/` kan importeras utan installation.
+- Notebookarna körs från topp till botten utan fel.
