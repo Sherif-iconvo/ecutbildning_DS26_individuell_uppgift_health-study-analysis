@@ -14,6 +14,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from scipy import stats
 import src.stats_utils as utils
+from sklearn.linear_model import LinearRegression
 
 class HealthAnalyzer:
     """
@@ -167,7 +168,7 @@ class HealthAnalyzer:
         -------
         dict
             Nycklar: "n1", "n2", "mean1", "mean2", "diff", "t", "p",
-            "cohens_d", "boot_ci", "boot_p".
+            "cohens_d", "boot_ci_low", "boot_ci_hi","boot_p".
         """
 
         g1 = self.df.loc[self.df[group_col] == group1, value_col].values
@@ -178,14 +179,83 @@ class HealthAnalyzer:
         
         return {
             "n1": len(g1),"n2": len(g2),
-            "mean1": g1.mean(), "mean2": g1.mean(),
-            "diffs": welch["diff"],
+            "mean1": g1.mean(), "mean2": g2.mean(),
+            "diff": welch["diff"],
             "t": welch["t"], "p": welch["p"],
             "cohens_d": utils.cohens_d(g1, g2),
             "boot_ci_low": boot["ci"][0], "boot_ci_hi": boot["ci"][1],
             "boot_p": boot["p_one_sided"]
             }
 
+
+    # Regression:
+
+    def linear_regression(self, target, features) -> dict:
+        """
+        Linjär regression av `target` på en eller flera förklarande variabler.
+
+        Parameters
+        ----------
+        target : str - Responsvariabel (t.ex. "systolic_bp").
+        features : str or list of str.
+
+        Returns
+        -------
+        dict
+            "beta" : ndarray - [intercept, koef_1, ..., koef_p]
+            "y_pred" : ndarray - Predikterade värden.
+            "residuals" : ndarray - y - y_pred.
+            "r2" : float - Förklaringsgrad.
+        """
+
+        x = self.df[features]
+        y = self.df[target]
+        res =  utils.linear_regression(x, y)
+        return {
+                "beta": res["beta"],
+                "y_pred": res["y_pred"],
+                "residuals": res["residuals"],
+                "r2": res["r2"]
+                }
+
+
+
+    def multipel_regression(self, target, features) -> dict:
+            """
+            Linjär regression av `target` på en eller flera förklarande variabler.
+
+            Kategoriska variabler (t.ex. "sex", "smoker") görs om till 0/1-dummyvariabler
+            där den första kategorin (alfabetiskt) är referens: F för sex, No för smoker.
+    
+            Parameters
+            ----------
+            target : str - Responsvariabel (t.ex. "systolic_bp").
+            features : str or list of str - Förklarande variabel/variabler (t.ex. "age", "smoker").
+    
+            Returns
+            -------
+            dict
+                "coefs" : pandas.Series - Intercept och koefficienter med namn.
+                "beta" : ndarray - [intercept, koef_1, ..., koef_p]
+                "y_pred" : ndarray - Predikterade värden.
+                "residuals" : ndarray - y - y_pred.
+                "r2" : float - Förklaringsgrad.
+            """
+
+            if isinstance(features, str):
+                features = [features]
+
+            X = pd.get_dummies(self.df[features], drop_first=True, dtype=float)
+            y = self.df[target]
+            res =  utils.linear_regression(X, y)
+
+            return {
+                    "coefs": pd.Series(res["beta"], index=["intercept"] + list(X.columns)),
+                    "beta": res["beta"],
+                    "y_pred": res["y_pred"],
+                    "residuals": res["residuals"],
+                    "r2": res["r2"]
+                    }
 
 
     # Visualisering
@@ -211,11 +281,11 @@ class HealthAnalyzer:
             _, ax = plt.subplots()
         data = self.df[col]
         ax.hist(data, bins=bins, color="lightsteelblue", edgecolor="white")
-        ax.axvline(data.mean(), color="black", linestyle="-", label=f"Medal = {data.mean():.2f}")
+        ax.axvline(data.mean(), color="black", linestyle="-", label=f"Medel = {data.mean():.2f}")
         
         ax.set_title(f"Fördelning av {col}")
         ax.set_xlabel(col)
-        ax.set_ylabel("Antal bootstrapsampel")
+        ax.set_ylabel("Antal")
         ax.legend()
         return ax
 
@@ -279,4 +349,77 @@ class HealthAnalyzer:
         ax.grid(True, axis="y")
         ax.set_ylim(0, 100)
         plt.tight_layout()
+        return ax
+
+
+
+    def plot_regression(self, x_col, y_col, ax=None):
+        """
+        Spridningsdiagram med anpassad regressionslinje (enkel regression).
+
+        Parameters
+        ----------
+        x_col : str - Förklarande variabel (x-axel).
+        y_col : str - Responsvariabel (y-axel).
+        ax : matplotlib.axes.Axes, optional
+            Axel att rita i.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+        """
+
+        if ax is None:
+            _, ax = plt.subplots()
+
+        x = self.df[x_col]
+        y = self.df[y_col]
+        # Spridningsdiagram + regressionslinje
+        ax.scatter(x, y, alpha=0.6, s=15)
+        x_line = np.linspace(x.min(), x.max(), 100)
+        fit = self.linear_regression(y_col, x_col)
+        intercept, slope = fit["beta"][0], fit["beta"][1]
+        y_line = intercept + slope * x_line
+        ax.plot(x_line, y_line, color="red", linewidth=2, label=f"y = {intercept:.1f} + {slope:.3f} · ålder  (R² = {fit["r2"]:.2f})")
+        ax.set_title(f"{y_col} mot {x_col}")
+        ax.set_xlabel(x_col)
+        ax.set_ylabel(y_col)
+        ax.legend()
+        return ax
+
+        
+    
+    def plot_reg_residual(self, x_col, y_col, ax=None):
+
+        """
+        Spridningsdiagram runt noll residualslinje.
+        
+        Parameters
+        ----------
+        x_col : str - Förklarande variabel (x-axel).
+        y_col : str - Responsvariabel (y-axel).
+        ax : matplotlib.axes.Axes, optional
+                Axel att rita i.
+        
+        Returns
+        -------
+        matplotlib.axes.Axes
+        """
+        
+        if ax is None:
+            _, ax = plt.subplots()
+
+        X_sk = self.df[[x_col]]                             # obs: dubbla hakparenteser → X måste vara 2D
+        y = self.df[y_col].to_numpy()
+
+        model = LinearRegression()
+        model.fit(X_sk, y)
+        y_pred = model.predict(X_sk)
+        residuals = y - y_pred
+
+        ax.scatter(y_pred, residuals, alpha=0.4, s=15)
+        ax.axhline(0, color="red", linestyle="--")
+        ax.set_title("Residuler")
+        ax.set_xlabel(f"Predikerat {x_col}")
+        ax.set_ylabel(f"Residual ({y_col})")
         return ax

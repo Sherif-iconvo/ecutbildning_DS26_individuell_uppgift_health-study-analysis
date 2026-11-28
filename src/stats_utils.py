@@ -231,3 +231,51 @@ def power_curve(diffs, n1: int, n2: int, sd: float, base_mean=0.0, alpha=0.05, n
     powers = [estimate_power_by_simulation(diff, n1, n2, sd, base_mean, alpha, n_sims, rng=None) for diff in diffs]
     
     return pd.DataFrame({"Sann skillnad": diffs, "Power(%)": np.round(np.array(powers) * 100, 1)})
+
+
+
+def linear_regression(x, y):
+    """
+    Linjär regression med minsta kvadrat-metoden (linjär algebra).
+
+    Bygger designmatrisen [1, X] och löser y = Xβ med normalekvationerna metoden.
+
+    Parameters
+    ----------
+    x : array-like, shape (n,) eller (n, p) - Förklarande variabler (utan interceptkolumn).
+    y : array-like, shape (n,) - Responsvariabel.
+
+    Returns
+    -------
+    dict
+        "beta" : ndarray - [intercept, koef_1, ..., koef_p]
+        "y_pred" : ndarray - Predikterade värden.
+        "residuals" : ndarray - y - y_pred.
+        "r2" : float - Förklaringsgrad.
+    """
+
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    ones = np.ones(len(x))          # alltid EN kolumn med ettor, oavsett antal variabler
+
+    # Designmatris: kolumn med ettor (intercept) + x
+    X = np.column_stack([ones, x])
+
+    # Metod: normalekvationerna:
+    beta_hat_norm = np.linalg.inv(X.T @ X) @ X.T @ y
+    intercept, slope = beta_hat_norm[0], beta_hat_norm[1]
+
+    # Förklaringsgrad R²
+    y_pred = X @ beta_hat_norm
+    residuals = y - y_pred
+    ss_res = residuals @ residuals                  # summa av kvadrerade residualer (samma som: np.sum(residuals**2))
+    ss_tot_mean = (y - y.mean()) @ (y - y.mean())   # total variation
+    r2 = 1 - ss_res / ss_tot_mean
+
+    return {
+        "beta": beta_hat_norm,
+        "y_pred": y_pred,
+        "residuals": residuals,
+        "r2": r2
+        }
+    

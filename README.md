@@ -11,10 +11,15 @@ Datasetet innehåller information om 800 deltagare: ålder, kön, längd, vikt, 
 
 
 **Del 2 – Fördjupning och pipeline** (branch `del2`, notebook `02_del2_fordjupning_pipeline.ipynb`):
-- Strukturerad kod: återanvändbara funktioner i modulen `src/stats_utils.py`
-- Klassen `HealthAnalyzer` (`src/health_analyzer.py`) för statistik, inferens och visualisering
-- Linjär algebra i praktiken: linjär regression och PCA *(pågår)*
-- Utökad analys och multipel regression *(pågår)*
+- **Strukturerad kod:** återanvändbara funktioner i modulen `src/stats_utils.py`
+- **Klassen `HealthAnalyzer`** (`src/health_analyzer.py`) som samlar data och analysmetoder: beskrivande statistik, konfidensintervall, gruppjämförelser, regression och visualisering
+- **Linjär algebra i praktiken:** enkel linjär regression (blodtryck ~ ålder) med numpy via normalekvationerna β = (XᵀX)⁻¹Xᵀy, verifierad med scikit-learn
+- **Utökad analys:** sjukdomsandel per kön och rökning med 95 % konfidensintervall
+- **Multipel regression:** blodtryck ~ ålder + vikt + kolesterol + kön + rökning, jämförd med den enkla modellen (R², justerad R², RMSE), med konfidensintervall och p-värden från statsmodels och kontroll med pairs bootstrap
+
+### Huvudresultat Del 2
+- Ålder förklarar cirka 37 % av variationen i blodtryck (≈ 0,54 mmHg per år).
+- Ålder och vikt har signifikanta effekter; kolesterol, kön och rökning har det inte när övriga variabler hålls konstanta. Kolesterolets samband med blodtryck förklaras till stor del av ålder (confounding).
 
 ## Projektstruktur
 
@@ -80,6 +85,6 @@ Datasetet innehåller information om 800 deltagare: ålder, kön, längd, vikt, 
 ## Reproducerbarhet
 
 - Data läses med relativ sökväg (`../data/health_study_dataset.csv`).
-- Slump-seed sätts i början av notebookarna (`np.random.seed(42)`). Funktionerna i `src/` och klassen `HealthAnalyzer` använder dessutom en egen slumpgenerator (`np.random.default_rng(seed)`), så alla simuleringar ger samma resultat vid varje körning.
+- Slump-seed sätts i början av notebookarna (`np.random.seed(42)`). Funktionerna i `src/` och klassen `HealthAnalyzer` använder dessutom en egen slumpgenerator (`np.random.default_rng(seed)`), så alla simuleringar och bootstrap-resultat blir desamma vid varje körning.
 - Del 2-notebooken lägger till projektroten i `sys.path` så att modulerna i `src/` kan importeras utan installation.
 - Notebookarna körs från topp till botten utan fel.
